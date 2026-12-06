@@ -11,10 +11,11 @@ import numpy as np
 class FaissVectorIndex:
     """Exact cosine search using normalized float32 vectors and IndexFlatIP."""
 
-    def __init__(self, index, document_ids: list[str], dimension: int):
+    def __init__(self, index, document_ids: list[str], dimension: int, metadata: dict | None = None):
         self.index = index
         self.document_ids = list(document_ids)
         self.dimension = int(dimension)
+        self.metadata = dict(metadata or {})
         if len(self.document_ids) != len(set(self.document_ids)):
             raise ValueError("document IDs must be unique")
         if self.index.ntotal != len(self.document_ids):
@@ -23,7 +24,7 @@ class FaissVectorIndex:
             raise ValueError("FAISS dimension does not match metadata")
 
     @classmethod
-    def build(cls, vectors: np.ndarray, document_ids: list[str]) -> "FaissVectorIndex":
+    def build(cls, vectors: np.ndarray, document_ids: list[str], metadata: dict | None = None) -> "FaissVectorIndex":
         try:
             import faiss
         except ImportError as exc:
@@ -40,7 +41,7 @@ class FaissVectorIndex:
             raise ValueError("document IDs must be unique")
         index = faiss.IndexFlatIP(vectors.shape[1])
         index.add(np.ascontiguousarray(vectors))
-        return cls(index, list(map(str, document_ids)), vectors.shape[1])
+        return cls(index, list(map(str, document_ids)), vectors.shape[1], metadata)
 
     def search(self, query_vectors: np.ndarray, top_k: int) -> list[list[tuple[str, float]]]:
         query_vectors = np.asarray(query_vectors, dtype=np.float32)
@@ -64,19 +65,21 @@ class FaissVectorIndex:
             results.append(rows)
         return results
 
-    def save(self, path: str | Path) -> tuple[Path, Path]:
+    def save(self, path: str | Path, metadata: dict | None = None) -> tuple[Path, Path]:
         import faiss
 
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         metadata_path = path.with_suffix(path.suffix + ".json")
         faiss.write_index(self.index, str(path))
-        metadata_path.write_text(json.dumps({
+        stored_metadata = {
             "format": "faiss.IndexFlatIP",
             "similarity": "cosine (L2-normalized vectors)",
             "dimension": self.dimension,
             "document_ids": self.document_ids,
-        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            **(metadata if metadata is not None else self.metadata),
+        }
+        metadata_path.write_text(json.dumps(stored_metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return path, metadata_path
 
     @classmethod
@@ -91,4 +94,4 @@ class FaissVectorIndex:
         if metadata.get("format") != "faiss.IndexFlatIP":
             raise ValueError("unsupported FAISS index format")
         index = faiss.read_index(str(path))
-        return cls(index, metadata["document_ids"], metadata["dimension"])
+        return cls(index, metadata["document_ids"], metadata["dimension"], metadata)

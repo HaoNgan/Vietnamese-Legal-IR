@@ -16,3 +16,12 @@ outputs/reports/g1_data_lock/*
 
 !outputs/bm25_zalo_validation_20261028/
 !outputs/bm25_zalo_validation_20261028/**
+
+# Local AI instructions
+**/AGENTS.md
+**/CLAUDE.md
+**/GEMINI.md
+/WORK_STATUS.md
+/.claude/
+/.codex/
+/.gemini/

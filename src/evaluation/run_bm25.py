@@ -30,6 +30,12 @@ from src.evaluation.metrics import query_metrics  # noqa: E402
 # The baseline implementation and Vietnamese preprocessing are pinned in this
 # reference checkout. Do not modify the checkout from this project runner.
 src.__path__ = [str(REFERENCE / "src"), *list(src.__path__)]
+# Test discovery and the B2 runner may have imported this project's namespace
+# package first. Extend the already-loaded child package as well, otherwise
+# Python cannot resolve the pinned reference BM25 module from that cache.
+retrieval_package = sys.modules.get("src.retrieval")
+if retrieval_package is not None:
+    retrieval_package.__path__ = [str(REFERENCE / "src/retrieval"), *list(retrieval_package.__path__)]
 from src.retrieval.bm25_retrieval import BM25Retriever  # noqa: E402
 
 

@@ -1,13 +1,13 @@
 # Vietnamese Legal Information Retrieval
 
 **Đề tài:** Nghiên cứu và xây dựng hệ thống truy xuất văn bản pháp luật tiếng Việt sử dụng mô hình biểu diễn ngữ nghĩa và tái xếp hạng
-**Tiến độ:** Đã hoàn thành G0–G3 (tuần 1–4); G3 được nghiệm thu trên validation của benchmark Zalo 2021.
+**Tiến độ:** G0–G3 đã hoàn tất trên validation; B3 offline và RRF đã chạy. Gate G4 hiện NOT VERIFIED do full regression suite bị chặn bởi lỗi PyTorch DLL.
 
 ## 1. Mục tiêu và phạm vi
 
 Dự án xây dựng hệ thống nhận truy vấn pháp lý tiếng Việt và trả về danh sách văn bản liên quan được xếp hạng. Mục tiêu thực nghiệm hiện tại là thiết lập baseline từ khóa BM25 (B0), xây dựng dense retrieval BGE-M3 với FAISS (B1), rồi so sánh chất lượng truy xuất trên cùng benchmark và giao thức đánh giá.
 
-Đến hết tuần 4, G0, G1, G2 và G3 đã hoàn tất theo phạm vi được mô tả bên dưới. B1 là dense retrieval trên toàn corpus, chưa phải hệ thống hybrid hay reranker. Hybrid fusion, reranking và đánh giá test chưa thực hiện; không suy rộng kết quả validation sang test.
+B1 là dense retrieval trên toàn corpus. B3 hiện đã hợp nhất rankings có sẵn bằng RRF ở chế độ offline và được đánh giá trên validation; retrieval end-to-end, Cross-Encoder reranking và đánh giá test chưa thực hiện. Không suy rộng kết quả validation sang test.
 
 ## 2. Dữ liệu và giao thức đánh giá
 
@@ -132,3 +132,27 @@ python -m unittest discover -s tests -v
 - Báo cáo nghiệm thu: `docs/reports/g3_acceptance.md`.
 - Tiến độ và nhật ký: `docs/PROGRESS.md`, `docs/WORK_LOG.md`.
 - ZIP gốc Kaggle được giữ ngoài repository tại `D:\LegalIR-Workspace\B1_BGE_M3_FAISS_validation_artifacts.zip`; không cần ZIP để nạp các artifact đã giải nén.
+
+## So sánh embedding B2
+
+`experiments/B2_embedding_comparison.py` so sánh BM25 (B0), BGE-M3 (B1), Vietnamese Embedding v2 (B2-A) và Vietnamese Legal (B2-B) trên cùng Zalo 2021 validation. Cấu hình và revision model nằm tại `configs/embedding_comparison.yaml`; B0/B1 được tái sử dụng, không đọc test qrels.
+
+Metric validation được replay từ predictions: B2-A Recall@10/50 = 0.968750/0.988281, MRR@10 = 0.836393, nDCG@10 = 0.869291; B2-B lần lượt 0.957031/0.968750, 0.770016, 0.815662. Báo cáo chi tiết ở `docs/embedding_benchmark_report.md`; artifact đã giải nén tại `outputs/b2_embedding_comparison/` và hash ở `outputs/B2_ARTIFACT_SHA256.json`.
+
+Chạy preflight trước khi dùng GPU:
+
+```powershell
+python -m experiments.B2_embedding_comparison --preflight
+python -m experiments.B2_embedding_comparison
+```
+
+## B3 — Hybrid Retrieval + RRF
+
+Runner offline hợp nhất rankings đã lưu của BM25 với BGE-M3/Vietnamese embedding bằng RRF; không cộng raw scores. Tuning chỉ dùng qrels validation. Grid và quy tắc chọn ở `configs/hybrid_rrf.yaml`.
+
+```powershell
+python -m experiments.B3_hybrid --output-dir outputs/b3_hybrid_validation_run_02
+python -m src.evaluation.evaluate_runs --qrels data/processed/benchmarks/zalo_2021/qrels_validation.jsonl --run outputs/b3_hybrid_validation_run_02/predictions/B2_vietnamese_embedding_v2_d20_k20.csv --corpus data/processed/benchmarks/zalo_2021/corpus.jsonl --output outputs/b3_hybrid_validation_run_02/evaluator_replay.json
+```
+
+Chọn thư mục output mới cho mỗi lần chạy; runner từ chối ghi đè. Artifact validation hiện có ở `outputs/b3_hybrid_validation_g4_final/`, báo cáo tại `docs/reports/hybrid_retrieval_acceptance.md`. Cross-encoder và đánh giá test chưa thực hiện.

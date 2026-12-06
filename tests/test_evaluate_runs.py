@@ -58,6 +58,7 @@ class RunEvaluatorTests(unittest.TestCase):
             self.assertEqual(metrics["recall@10"], 0.5)
             self.assertEqual(metrics["recall@50"], 0.5)
             self.assertEqual(metrics["mrr"], 0.5)
+            self.assertEqual(metrics["mrr@10"], 0.5)
             self.assertAlmostEqual(metrics["map"], 5 / 12)
             self.assertAlmostEqual(metrics["ndcg@10"], (1.5 / (1 + 1 / __import__("math").log2(3))) / 2)
 

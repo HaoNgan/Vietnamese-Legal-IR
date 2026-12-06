@@ -103,8 +103,20 @@ Query latency gồm encode query và FAISS search, không gồm thời gian enco
 - Đã chạy B1 end-to-end trên dữ liệu thật và nạp lại index trên Windows.
 - Kết quả G0 dùng subset; kết quả G2/G3 dùng validation Zalo. Không gộp G0 với B0/B1 để so sánh trực tiếp.
 - Qrels test chưa được dùng để đánh giá.
-- Hybrid retrieval và Cross-Encoder reranking mới xuất hiện trong sơ đồ kiến trúc tham khảo; chưa được tích hợp và đánh giá trong các mốc trên.
+- B3 offline đã được tích hợp và đánh giá trên validation. Retrieval end-to-end, Cross-Encoder reranking và Web/API chưa triển khai.
 
 ## Sơ đồ kiến trúc tham khảo
 
 Đã đọc mã nguồn `chisngooo/Vietnamese-Legal-Document-Retrieval` tại revision `366e8fb978d97b773d1cd16a92cc0de5445208dd` để hiểu cách ghép BM25, dense retrieval, fusion và reranking. Sơ đồ trong `docs/research_architecture.svg` dùng để minh họa pipeline; không có nghĩa các bước fusion và reranking đã được triển khai trong B1.
+
+## B2 artifacts — bổ sung đã xác minh
+
+Artifact ZIP B2 được kiểm tra và giải nén an toàn; B2-A/B2-B có FAISS index, mapping, predictions, per-query metrics, run config và reports. SHA-256 khớp `outputs/B2_ARTIFACT_SHA256.json`. Replay dùng Zalo validation 256 query; không dùng train/test qrels.
+
+## B3 / Gate G4 — 30/11/2026
+
+Đã thêm RRF fusion độc lập và runner offline. Runner xác minh baseline replay, dataset hashes, revisions, mapping document ID và manifests trước khi chạy; output được ghi vào thư mục mới.
+
+Chạy đủ 36 cấu hình. Chọn theo nDCG@10 trên toàn grid: BM25 + Vietnamese Embedding v2, RRF k=20, depth 20 mỗi nhánh. Validation metrics: Recall@10 0.960938, Recall@50 0.984375, MRR/MAP 0.786578, nDCG@10 0.828752. B2-A dense-only đạt nDCG@10 0.869291, cao hơn hybrid.
+
+Top-50 có 50 document cho mỗi 256 query; evaluator replay khớp. Fusion-only latency p50 0.0982 ms/query, p95 0.202 ms/query; end-to-end chưa đo. Test B3 đạt 10/10, nhưng full suite bị chặn do PyTorch DLL (`c10.dll`/`shm.dll`, WinError 1114), nên Gate G4 là NOT VERIFIED. Báo cáo: `docs/reports/hybrid_retrieval_acceptance.md`; artifact: `outputs/b3_hybrid_validation_g4_final/`.

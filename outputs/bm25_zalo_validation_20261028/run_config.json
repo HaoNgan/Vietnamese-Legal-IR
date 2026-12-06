@@ -63,7 +63,7 @@
   "resources": {
     "corpus_file_bytes": 114572854,
     "index_file_bytes": 91617306,
-    "process_peak_working_set_bytes": 1423257600,
+    "process_peak_working_set_bytes": 753037312,
     "memory_scope": "Peak process RSS/working set across loading the saved index and validation retrieval; excludes the original index-build process and is not an isolated index-size measurement."
   },
   "artifacts": {
@@ -121,9 +121,9 @@
     ]
   },
   "code_sha256": {
-    "runner": "a9bcb8fb885136d4927575e980ed6b2b1aa817ce4dffbda3c1347aedf6dd7330",
-    "evaluator": "84c492df3e94ca409006aea8d1d82b7e53fbe332db1073a33a4473168bd55428",
-    "metrics": "ebc90ff19dcd9a126390663c88ea6f9154ee11a02aedb0794a57bba27a719842"
+    "runner": "0756014cf3f97beddcc0042d8f2ff62c443a0ed78b9421884524058ba0eb840b",
+    "evaluator": "e8a1c2e9d8025377a3e0fc1a23b99ec224251f04b9643433a3b9a3273776bc46",
+    "metrics": "54dfb1e8c6b7c0d4c9b107456f5fd9207b9346b0cc773c62e283335379464fc4"
   },
   "input_sha256": {
     "corpus": "2b5b7ad6a71e0f8ddd9232fc5d797139bcda7009549b2873083dbabe6248eb31",

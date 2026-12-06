@@ -17,6 +17,9 @@ class DenseEncoder:
         revision: str | None = None,
         device: str | None = None,
         devices: list[str] | None = None,
+        max_seq_length: int | None = None,
+        query_prefix: str = "",
+        document_prefix: str = "",
     ):
         try:
             from sentence_transformers import SentenceTransformer
@@ -30,8 +33,17 @@ class DenseEncoder:
         if revision:
             kwargs["revision"] = revision
         self.model = SentenceTransformer(model_name, **kwargs)
+        if max_seq_length is not None:
+            if max_seq_length <= 0:
+                raise ValueError("max_seq_length must be positive")
+            self.model.max_seq_length = int(max_seq_length)
         self.model_name = model_name
         self.revision = revision
+        self.max_seq_length = int(self.model.max_seq_length)
+        self.query_prefix = query_prefix
+        self.document_prefix = document_prefix
+        self.cache_signature = hashlib.sha256(repr((model_name, revision, self.max_seq_length,
+                                                   query_prefix, document_prefix)).encode()).hexdigest()
         self.devices = list(devices) if devices else None
         self.pool = self.model.start_multi_process_pool(target_devices=self.devices) if self.devices else None
         self.resolved_model_path = str(getattr(self.model, "_model_card_vars", {}).get("base_model", model_name))
@@ -46,13 +58,17 @@ class DenseEncoder:
         self.resolved_revision = next((parts[i + 1] for i, part in enumerate(parts[:-1])
                                        if part == "snapshots" and len(parts[i + 1]) == 40), revision)
 
-    def encode(self, texts: list[str], batch_size: int = 32) -> np.ndarray:
+    def encode(self, texts: list[str], batch_size: int = 32, role: str = "query") -> np.ndarray:
         if batch_size <= 0:
             raise ValueError("batch_size must be positive")
+        if role not in {"query", "document"}:
+            raise ValueError("role must be 'query' or 'document'")
         if not texts:
             return np.empty((0, self.model.get_sentence_embedding_dimension()), dtype=np.float32)
+        prefix = self.query_prefix if role == "query" else self.document_prefix
+        inputs = [prefix + str(text) for text in texts]
         vectors = self.model.encode(
-            texts, batch_size=batch_size, show_progress_bar=False,
+            inputs, batch_size=batch_size, show_progress_bar=False,
             convert_to_numpy=True, normalize_embeddings=True, pool=self.pool,
             chunk_size=2 * batch_size if self.pool else None,
         )
@@ -93,7 +109,7 @@ def encode_corpus_sharded(
                  for row in part]
         source_hash = hashlib.sha256("\0".join(
             f"{doc_id}\0{text}" for doc_id, text in zip(expected_ids.tolist(), texts)
-        ).encode("utf-8")).hexdigest()
+        ).encode("utf-8") + (getattr(encoder, "cache_signature", "") or "").encode("ascii")).hexdigest()
         vectors = None
         encoding_seconds = None
         if path.is_file():
@@ -110,7 +126,7 @@ def encode_corpus_sharded(
                 vectors = None
         if vectors is None:
             encode_start = time.perf_counter()
-            vectors = encoder.encode(texts, batch_size=batch_size)
+            vectors = encoder.encode(texts, batch_size=batch_size, role="document")
             encoding_seconds = time.perf_counter() - encode_start
             if vectors.shape[0] != len(part) or (len(part) and not np.allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-3)):
                 raise ValueError("encoder output rows or normalization do not match corpus shard")
@@ -158,7 +174,7 @@ def retrieve(encoder: DenseEncoder, index, queries: dict[str, str], top_k: int) 
         if not str(query).strip():
             latencies.append(0.0)
             continue
-        qvec = encoder.encode([str(query)])
+        qvec = encoder.encode([str(query)], role="query")
         results = index.search(qvec, top_k)[0]
         latencies.append((time.perf_counter() - start) * 1000)
         rows.extend({"qid": str(qid), "doc_id": cid, "rank": rank, "score": score}

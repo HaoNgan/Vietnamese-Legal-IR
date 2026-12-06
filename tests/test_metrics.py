@@ -1,7 +1,8 @@
 import math
 import unittest
 
-from src.evaluation.metrics import average_precision, ndcg_at_k, query_metrics, recall_at_k, reciprocal_rank
+from src.evaluation.metrics import (average_precision, ndcg_at_k, query_metrics, recall_at_k,
+                                   reciprocal_rank, reciprocal_rank_at_k)
 
 
 class RetrievalMetricTests(unittest.TestCase):
@@ -35,6 +36,12 @@ class RetrievalMetricTests(unittest.TestCase):
     def test_empty_relevance_is_rejected(self):
         with self.assertRaises(ValueError):
             recall_at_k([], {}, 10)
+
+    def test_mrr_at_k_ignores_relevant_documents_after_cutoff(self):
+        qrels = {"relevant": 1}
+        ranked = [f"d{i}" for i in range(10)] + ["relevant"]
+        self.assertEqual(reciprocal_rank_at_k(ranked, qrels, 10), 0.0)
+        self.assertEqual(reciprocal_rank(ranked, qrels), 1 / 11)
 
 
 if __name__ == "__main__":

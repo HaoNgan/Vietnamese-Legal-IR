@@ -8,7 +8,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from src.data.loaders import read_jsonl
-from src.evaluation.metrics import query_metrics
+from src.evaluation.metrics import query_metrics, reciprocal_rank_at_k
 
 
 def load_qrels(path: Path) -> dict[str, dict[str, int]]:
@@ -96,9 +96,11 @@ def main() -> None:
         raise ValueError(f"Run contains qids absent from qrels: {sorted(unknown_qids)[:5]}")
 
     per_query = []
-    totals = {name: 0.0 for name in ("recall@10", "recall@50", "mrr", "map", "ndcg@10")}
+    totals = {name: 0.0 for name in query_metrics([], next(iter(qrels.values())))}
+    totals["mrr@10"] = 0.0
     for qid in qrels:
         values = query_metrics(run.get(qid, []), qrels[qid])
+        values["mrr@10"] = reciprocal_rank_at_k(run.get(qid, []), qrels[qid], 10)
         per_query.append({"qid": qid, **values, "run_depth": len(run.get(qid, []))})
         for name, value in values.items():
             totals[name] += value
@@ -109,7 +111,7 @@ def main() -> None:
         "queries_with_run_rows": len(run),
         "queries_without_results_scored_as_empty": len(qrels) - len(run),
         "run_depth_values": max_depths,
-        "map_and_mrr_interpretation": "Computed over the submitted ranked list; run depth is reported per query.",
+        "map_and_mrr_interpretation": "MAP and legacy mrr use the submitted ranked list; mrr@10 truncates at rank 10. Run depth is reported per query.",
         "metrics_macro_average": metrics,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

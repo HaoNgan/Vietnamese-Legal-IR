@@ -29,6 +29,12 @@ def reciprocal_rank(ranked: Sequence[str], qrels: Mapping[str, int]) -> float:
     return 0.0
 
 
+def reciprocal_rank_at_k(ranked: Sequence[str], qrels: Mapping[str, int], k: int) -> float:
+    if k <= 0:
+        raise ValueError("k must be positive")
+    return reciprocal_rank(ranked[:k], qrels)
+
+
 def average_precision(ranked: Sequence[str], qrels: Mapping[str, int]) -> float:
     relevant = _relevance(qrels)
     if not relevant:

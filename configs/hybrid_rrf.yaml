@@ -1,0 +1,26 @@
+﻿benchmark: Zalo AI Legal Text Retrieval 2021
+dataset_revision: 5fb3df4300b3a81455fe09af444ec159afa8d212
+split: validation
+corpus: data/processed/benchmarks/zalo_2021/corpus.jsonl
+queries: data/processed/benchmarks/zalo_2021/queries.jsonl
+qrels: data/processed/benchmarks/zalo_2021/qrels_validation.jsonl
+b0_predictions: outputs/bm25_zalo_validation_20261028/predictions/grid_k1_1.2_b_0.75.csv
+b0_metrics: outputs/bm25_zalo_validation_20261028/metrics_comparison.csv
+b0_run_name: grid_k1_1.2_b_0.75
+b1_predictions: outputs/b1_dense_validation/predictions.csv
+b1_run_config: outputs/b1_dense_validation/run_config.json
+b1_manifest: outputs/b1_dense_validation/artifact_manifest.json
+b2_root: outputs/b2_embedding_comparison
+b2_models:
+  - vietnamese_embedding_v2
+  - vnlegal_embedding
+candidate_depths: [20, 50, 100]
+rrf_constants: [20, 40, 60, 80]
+final_top_k: 100
+required_top_n: 50
+selection_metric: ndcg@10
+selection_tiebreak: [map, mrr, recall@10, recall@50, lower_k, lower_candidate_depth]
+output_dir: outputs/b3_hybrid_validation
+
+
+

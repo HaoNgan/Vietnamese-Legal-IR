@@ -1,0 +1,57 @@
+benchmark: Zalo AI Legal Text Retrieval 2021
+corpus: data/processed/benchmarks/zalo_2021/corpus.jsonl
+queries: data/processed/benchmarks/zalo_2021/queries.jsonl
+qrels: data/processed/benchmarks/zalo_2021/qrels_validation.jsonl
+manifest: data/processed/benchmarks/zalo_2021/manifest.json
+split: validation
+baseline_b1_dir: outputs/b1_dense_validation
+baseline_b0_prediction: outputs/bm25_zalo_validation_20261028/predictions/grid_k1_1.2_b_0.75.csv
+baseline_b0_metrics: outputs/bm25_zalo_validation_20261028/metrics_comparison.csv
+baseline_b0_run_name: grid_k1_1.2_b_0.75
+output_dir: outputs/b2_embedding_comparison
+top_k: 100
+seed: 42
+similarity: cosine
+faiss_index: IndexFlatIP
+batch_size: 1
+shard_size: 64
+device: null
+
+# Model-specific limits follow pinned model cards/checkpoint configs. All three
+# model cards show raw query/document text (no task prefix); ST modules provide
+# CLS pooling and Normalize. normalize_embeddings is also enforced by the shared
+# encoder before IndexFlatIP.
+models:
+  - key: bge_m3
+    label: BGE-M3 (B1)
+    model_name: BAAI/bge-m3
+    revision: 5617a9f61b028005a4858fdac845db406aefb181
+    max_seq_length: 8192
+    embedding_dimension: 1024
+    pooling: cls
+    checkpoint_normalization: l2
+    query_prefix: ""
+    document_prefix: ""
+    batch_size: 1
+  - key: vietnamese_embedding_v2
+    label: Vietnamese Embedding (B2-A)
+    model_name: AITeamVN/Vietnamese_Embedding_v2
+    revision: 18b44161e041bf1d3a333ab5144b5b7b93f914d2
+    max_seq_length: 2048
+    embedding_dimension: 1024
+    pooling: cls
+    checkpoint_normalization: l2
+    query_prefix: ""
+    document_prefix: ""
+    batch_size: 2
+  - key: vnlegal_embedding
+    label: Legal Embedding (B2-B)
+    model_name: YuITC/vietnamese-embedding-vn-legal
+    revision: 1877cdfb54d8381fb1ac3e2a66ad4f7f8a29caea
+    max_seq_length: 512
+    embedding_dimension: 1024
+    pooling: cls
+    checkpoint_normalization: l2
+    query_prefix: ""
+    document_prefix: ""
+    batch_size: 4
